@@ -289,3 +289,19 @@ node tests/test_workflows.js
 - **Fixture Mode Default**: By default, pipelines and coverage reports use local JSON fixtures unless `CI_API_TOKEN` and `GITHUB_REPO` are supplied for live GitHub Actions lookups.
 - **Local WASM SQLite**: Database persistence relies on `sql.js` (WASM) flushing to disk synchronously.
 - **CLI Focus**: Designed strictly as a local terminal developer tool (no web GUI or cloud hosting required).
+
+---
+
+## 18. My contribution
+
+> **DRAFT - for Apurva to review**
+
+In this 4-person team project, my focus was the **Failure Memory** and **Evaluation** subsystems under `bob-ci-agent/`:
+
+- **SQLite Failure Memory (`bob-ci-agent/memory/schema.sql`, `bob-ci-agent/memory/seed.sql`, `bob-ci-agent/mcp/db.js`):** Defines the `failures`, `sessions`, and `schema_migrations` tables with an index on `signature` (`SHA-256(test_name:error_type:failing_file)`) and `stored_at DESC`, backed by a lazy-initialized `sql.js` (WASM SQLite) singleton that persists `memory/failures.db` to disk via `flushDb()`.
+- **MCP Memory Tools (`bob-ci-agent/mcp/tools/recall_failures.js`, `bob-ci-agent/mcp/tools/store_failure.js`):** `recallFailures` performs read-only indexed lookups by SHA-256 signature and normalizes `resolved` flags; `storeFailure` validates required fields and allowed enums (`action`, `confidence`), generates `f-<uuidv4>` IDs, and persists triage outcomes.
+- **Session Context & Audit Logging (`bob-ci-agent/src/memory/sessionManager.js`):** `loadRecentFailureContext` loads the 5 most recent failures at session start, and `logSessionEnd` dual-writes session outcomes to `memory/sessions.jsonl` and the SQLite `sessions` table.
+- **Evaluation Harness & Memory Tests (`bob-ci-agent/evaluation/benchmark.py`, `bob-ci-agent/evaluation/fixtures/ci_failure_cases.json`, `bob-ci-agent/tests/test_failure_memory.py`):** Replays 10 ground-truth failure fixtures against `memory/failures.db` and measures retrieval accuracy, recommendation match, escalation accuracy, false escalations, and SQL query latency.
+- **Verified Test & Benchmark Results:**
+  - `evaluation/benchmark.py` (10 fixtures): **10/10** retrieval accuracy, **100%** recommendation match rate, **100%** escalation accuracy, **0** false escalations.
+  - `pytest` suite: **19** memory unit tests (`tests/test_failure_memory.py`) passing within **141** total executed pytest cases (124 test functions before `@pytest.mark.parametrize` expansion).
